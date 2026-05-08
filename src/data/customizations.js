@@ -72,8 +72,8 @@ export const customizations = {
   },
   coke: {
     variants: [
-      { id: 'reg', label: 'Regular (330ml)', priceDiff: 0 },
-      { id: 'big', label: 'Large (500ml)', priceDiff: 10 },
+      { id: 'reg', label: 'Regular (12oz)', priceDiff: 0 },
+      { id: 'big', label: 'Large (16oz)', priceDiff: 10 },
     ],
     addons: [
       { id: 'no-ice', label: 'No Ice', price: 0 },
