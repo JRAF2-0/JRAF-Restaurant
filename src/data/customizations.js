@@ -132,6 +132,46 @@ export function unitPrice(basePrice, variant, addons) {
   return basePrice + v + a;
 }
 
+// Promo codes — applied as discount on subtotal (before VAT)
+// Returns { ok, discount, message } from validate()
+export const promoCodes = {
+  SAVE10: {
+    label: '10% off your order',
+    type: 'percent',
+    value: 10,
+  },
+  JRAF50: {
+    label: '₱50 off · min ₱500 spend',
+    type: 'fixed',
+    value: 50,
+    minSubtotal: 500,
+  },
+  STUDENT: {
+    label: '5% student discount',
+    type: 'percent',
+    value: 5,
+  },
+};
+
+export function validatePromo(code, subtotal) {
+  if (!code) return { ok: false };
+  const promo = promoCodes[code.trim().toUpperCase()];
+  if (!promo) return { ok: false, error: 'invalid' };
+  if (promo.minSubtotal && subtotal < promo.minSubtotal) {
+    return { ok: false, error: 'min', minSubtotal: promo.minSubtotal };
+  }
+  const discount =
+    promo.type === 'percent'
+      ? Math.round((subtotal * promo.value) / 100)
+      : promo.value;
+  return {
+    ok: true,
+    code: code.trim().toUpperCase(),
+    discount: Math.min(discount, subtotal),
+    label: promo.label,
+  };
+}
+
 // Payment methods (PH-standard kiosk set)
 export const paymentMethods = [
   {

@@ -1,3 +1,5 @@
+import SmartImage from './SmartImage.jsx';
+
 export default function CartItem({
   line,
   onIncrease,
@@ -17,7 +19,7 @@ export default function CartItem({
   return (
     <div className="group flex gap-3 rounded-xl bg-white p-3 ring-1 ring-ink-100 transition hover:ring-ink-200 animate-fade-in">
       <div className="flex h-16 w-16 flex-shrink-0 items-center justify-center overflow-hidden rounded-lg bg-ink-50">
-        <img
+        <SmartImage
           src={line.image}
           alt={line.name}
           className="h-full w-full object-contain p-1.5"

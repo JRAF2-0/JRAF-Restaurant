@@ -1,6 +1,9 @@
 import { useEffect, useMemo, useState } from 'react';
 import { getCustomizationConfig, unitPrice } from '../data/customizations.js';
 import { t } from '../i18n.js';
+import { sound } from '../sound.js';
+import { useFocusTrap } from '../hooks/useFocusTrap.js';
+import SmartImage from './SmartImage.jsx';
 
 export default function CustomizeSheet({ product, lang, onClose, onConfirm }) {
   const isCombo = !!product?.isCombo;
@@ -38,6 +41,7 @@ export default function CustomizeSheet({ product, lang, onClose, onConfirm }) {
   const lineTotal = unit * qty;
 
   const handleConfirm = () => {
+    sound.add();
     onConfirm({
       product,
       variant,
@@ -47,21 +51,27 @@ export default function CustomizeSheet({ product, lang, onClose, onConfirm }) {
     });
   };
 
+  const trapRef = useFocusTrap(true, onClose);
+
   return (
     <div
       className="fixed inset-0 z-50 flex items-end justify-center bg-ink-900/60 backdrop-blur-sm sm:items-center"
       onClick={onClose}
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="customize-title"
     >
       <div
+        ref={trapRef}
         onClick={(e) => e.stopPropagation()}
         className="flex max-h-[92vh] w-full max-w-xl flex-col overflow-hidden rounded-t-3xl bg-white shadow-2xl animate-fade-in sm:rounded-3xl"
       >
         {/* Header */}
         <div className="relative flex items-start gap-4 border-b border-ink-100 p-5">
           <div className="flex h-24 w-24 flex-shrink-0 items-center justify-center overflow-hidden rounded-2xl bg-ink-50">
-            <img
+            <SmartImage
               src={product.image}
-              alt=""
+              alt={product.name}
               className="h-full w-full object-contain p-2"
             />
           </div>
@@ -71,7 +81,10 @@ export default function CustomizeSheet({ product, lang, onClose, onConfirm }) {
                 {product.tag}
               </span>
             )}
-            <h2 className="mt-1 font-display text-xl font-extrabold text-ink-900">
+            <h2
+              id="customize-title"
+              className="mt-1 font-display text-xl font-extrabold text-ink-900"
+            >
               {product.name}
             </h2>
             {product.description && (

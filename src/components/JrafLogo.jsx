@@ -21,12 +21,15 @@ export default function JrafLogo({ size = 40, className = '' }) {
   }
 
   return (
-    <img
-      src="/images/jraf-logo.png"
-      alt="JRAF"
-      onError={() => setErrored(true)}
-      className={`rounded-full object-cover ${className}`}
-      style={{ width: size, height: size }}
-    />
+    <picture>
+      <source srcSet="/images/jraf-logo.webp" type="image/webp" />
+      <img
+        src="/images/jraf-logo.png"
+        alt="JRAF"
+        onError={() => setErrored(true)}
+        className={`rounded-full object-cover ${className}`}
+        style={{ width: size, height: size }}
+      />
+    </picture>
   );
 }

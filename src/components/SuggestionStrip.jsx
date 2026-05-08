@@ -1,4 +1,5 @@
 import { t } from '../i18n.js';
+import SmartImage from './SmartImage.jsx';
 
 export default function SuggestionStrip({ suggestions, onAdd, lang }) {
   if (!suggestions || suggestions.length === 0) return null;
@@ -22,7 +23,7 @@ export default function SuggestionStrip({ suggestions, onAdd, lang }) {
             className="flex w-full items-center gap-2.5 rounded-lg bg-white px-2.5 py-2 text-left ring-1 ring-ink-100 transition hover:ring-accent"
           >
             <div className="flex h-10 w-10 flex-shrink-0 items-center justify-center overflow-hidden rounded-md bg-ink-50">
-              <img
+              <SmartImage
                 src={s.image}
                 alt=""
                 className="h-full w-full object-contain p-1"

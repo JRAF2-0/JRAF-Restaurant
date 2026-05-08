@@ -1,4 +1,6 @@
 import { t } from '../i18n.js';
+import { sound } from '../sound.js';
+import SmartImage from './SmartImage.jsx';
 
 const tagStyles = {
   Bestseller: 'bg-amber-100 text-amber-800 ring-amber-200',
@@ -16,14 +18,22 @@ export default function ProductCard({
   const isLow = product.stock === 'low';
 
   const handleTap = () => {
-    if (isSoldOut) return;
+    if (isSoldOut) {
+      sound.warn();
+      return;
+    }
     onTap(product);
   };
+
+  const ariaLabel = isSoldOut
+    ? `${product.name} — ${t(lang, 'soldOut')}`
+    : `${product.name} · ₱${product.price} · ${t(lang, 'customize')}`;
 
   return (
     <button
       onClick={handleTap}
       disabled={isSoldOut}
+      aria-label={ariaLabel}
       className={`group relative flex flex-col overflow-hidden rounded-2xl bg-white text-left shadow-card ring-1 ring-ink-100 transition duration-200 ${
         isSoldOut
           ? 'cursor-not-allowed opacity-60'
@@ -54,10 +64,9 @@ export default function ProductCard({
 
       <div className="relative aspect-square overflow-hidden bg-ink-50">
         <div className="absolute inset-0 bg-[radial-gradient(circle_at_50%_60%,rgba(0,0,0,0.06),transparent_60%)]" />
-        <img
+        <SmartImage
           src={product.image}
           alt={product.name}
-          loading="lazy"
           className={`absolute inset-0 h-full w-full object-contain p-6 transition-transform duration-300 ${
             isSoldOut ? 'grayscale' : 'group-hover:scale-105'
           }`}

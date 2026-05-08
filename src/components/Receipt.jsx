@@ -8,6 +8,7 @@ export default function Receipt({
   orderNumber,
   orderType,
   paymentId,
+  promo,
   lang,
   onDone,
 }) {
@@ -141,6 +142,19 @@ export default function Receipt({
                   <dt>{t(lang, 'subtotal')}</dt>
                   <dd className="tnum">₱{totals.subtotal}</dd>
                 </div>
+                {totals.discount > 0 && (
+                  <div className="flex justify-between text-emerald-700">
+                    <dt>
+                      {t(lang, 'discount')}
+                      {promo?.code && (
+                        <span className="ml-1 text-[10px] font-bold uppercase tracking-wider opacity-70">
+                          {promo.code}
+                        </span>
+                      )}
+                    </dt>
+                    <dd className="tnum">−₱{totals.discount}</dd>
+                  </div>
+                )}
                 <div className="flex justify-between text-ink-600">
                   <dt>{t(lang, 'vat')}</dt>
                   <dd className="tnum">₱{totals.tax}</dd>

@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { items, combos, categories } from './data/products.js';
 import { lineKey, unitPrice } from './data/customizations.js';
 import { t } from './i18n.js';
+import { sound } from './sound.js';
 import ProductCard from './components/ProductCard.jsx';
 import ComboCard from './components/ComboCard.jsx';
 import CartItem from './components/CartItem.jsx';
@@ -11,6 +12,7 @@ import CustomizeSheet from './components/CustomizeSheet.jsx';
 import SuggestionStrip from './components/SuggestionStrip.jsx';
 import ReviewScreen from './components/ReviewScreen.jsx';
 import Receipt from './components/Receipt.jsx';
+import PromoInput from './components/PromoInput.jsx';
 
 const TAX_RATE = 0.12;
 const IDLE_TIMEOUT_MS = 90_000;
@@ -29,6 +31,8 @@ export default function App() {
   const [customizing, setCustomizing] = useState(null);
   const [orderNumber, setOrderNumber] = useState(null);
   const [paymentMethod, setPaymentMethod] = useState('cash');
+  const [promo, setPromo] = useState(null);
+  const [muted, setMuted] = useState(sound.isMuted());
 
   useEffect(() => {
     const id = setInterval(() => setNow(new Date()), 30_000);
@@ -73,7 +77,14 @@ export default function App() {
     setQuery('');
     setActiveCategory('combos');
     setCustomizing(null);
+    setPromo(null);
     setLang('en');
+  };
+
+  const toggleMute = () => {
+    const isNowMuted = sound.toggleMute();
+    setMuted(isNowMuted);
+    if (!isNowMuted) sound.tick();
   };
 
   const openCustomize = (product) => setCustomizing(product);
@@ -156,10 +167,18 @@ export default function App() {
   const totals = useMemo(() => {
     const itemCount = cart.reduce((s, l) => s + l.quantity, 0);
     const subtotal = cart.reduce((s, l) => s + l.unitPrice * l.quantity, 0);
-    const tax = Math.round(subtotal * TAX_RATE);
-    const total = subtotal + tax;
-    return { itemCount, subtotal, tax, total };
-  }, [cart]);
+    const discount = promo?.ok ? Math.min(promo.discount, subtotal) : 0;
+    const taxable = Math.max(0, subtotal - discount);
+    const tax = Math.round(taxable * TAX_RATE);
+    const total = taxable + tax;
+    return { itemCount, subtotal, discount, tax, total };
+  }, [cart, promo]);
+
+  // Auto-revoke promo if cart drops below its minimum
+  useEffect(() => {
+    if (!promo?.minSubtotal) return;
+    if (totals.subtotal < promo.minSubtotal) setPromo(null);
+  }, [totals.subtotal, promo]);
 
   // Compute total quantity per product across all lines (for badges on cards)
   const productCounts = useMemo(() => {
@@ -213,12 +232,14 @@ export default function App() {
 
   const handlePlaceOrder = () => {
     if (cart.length === 0) return;
+    sound.tick();
     setStage('review');
   };
 
   const handleConfirmPayment = (payment) => {
     setPaymentMethod(payment);
     setOrderNumber(String(Math.floor(100 + Math.random() * 900)));
+    sound.success();
     setStage('receipt');
   };
 
@@ -238,6 +259,7 @@ export default function App() {
         cart={cart}
         totals={totals}
         orderType={orderType}
+        promo={promo}
         lang={lang}
         onBack={() => setStage('ordering')}
         onConfirm={handleConfirmPayment}
@@ -253,6 +275,7 @@ export default function App() {
         orderNumber={orderNumber}
         orderType={orderType}
         paymentId={paymentMethod}
+        promo={promo}
         lang={lang}
         onDone={returnToWelcome}
       />
@@ -352,6 +375,24 @@ export default function App() {
           </div>
 
           <div className="ml-auto hidden items-center gap-3 text-xs text-ink-400 sm:flex">
+            <button
+              onClick={toggleMute}
+              aria-label={muted ? t(lang, 'soundOff') : t(lang, 'soundOn')}
+              aria-pressed={!muted}
+              className="flex h-8 w-8 items-center justify-center rounded-full bg-ink-50 text-ink-600 transition hover:bg-ink-100"
+            >
+              {muted ? (
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8">
+                  <path d="M11 5 6 9H3v6h3l5 4V5Z" strokeLinejoin="round" />
+                  <path d="m17 9 4 6m0-6-4 6" strokeLinecap="round" />
+                </svg>
+              ) : (
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8">
+                  <path d="M11 5 6 9H3v6h3l5 4V5Z" strokeLinejoin="round" />
+                  <path d="M16 8a5 5 0 0 1 0 8" strokeLinecap="round" />
+                </svg>
+              )}
+            </button>
             <span className="rounded-full bg-ink-50 px-3 py-1.5 font-semibold text-ink-600">
               {orderTypeLabel}
             </span>
@@ -516,11 +557,35 @@ export default function App() {
         </div>
 
         <div className="border-t border-ink-100 px-6 py-5">
+          {cart.length > 0 && (
+            <div className="mb-4">
+              <PromoInput
+                subtotal={totals.subtotal}
+                applied={promo}
+                onApply={setPromo}
+                onRemove={() => setPromo(null)}
+                lang={lang}
+              />
+            </div>
+          )}
           <dl className="space-y-1.5 text-sm">
             <div className="flex justify-between text-ink-600">
               <dt>{t(lang, 'subtotal')}</dt>
               <dd className="tnum">₱{totals.subtotal}</dd>
             </div>
+            {totals.discount > 0 && (
+              <div className="flex justify-between text-emerald-700">
+                <dt>
+                  {t(lang, 'discount')}
+                  {promo?.code && (
+                    <span className="ml-1 text-[10px] font-bold uppercase tracking-wider opacity-70">
+                      {promo.code}
+                    </span>
+                  )}
+                </dt>
+                <dd className="tnum">−₱{totals.discount}</dd>
+              </div>
+            )}
             <div className="flex justify-between text-ink-600">
               <dt>{t(lang, 'vat')}</dt>
               <dd className="tnum">₱{totals.tax}</dd>

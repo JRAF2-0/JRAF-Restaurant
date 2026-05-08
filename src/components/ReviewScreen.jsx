@@ -1,17 +1,25 @@
 import { useState } from 'react';
 import { paymentMethods } from '../data/customizations.js';
 import { t } from '../i18n.js';
+import { sound } from '../sound.js';
 import JrafLogo from './JrafLogo.jsx';
+import SmartImage from './SmartImage.jsx';
 
 export default function ReviewScreen({
   cart,
   totals,
   orderType,
+  promo,
   lang,
   onBack,
   onConfirm,
 }) {
   const [selectedPayment, setSelectedPayment] = useState('cash');
+
+  const handleSelect = (id) => {
+    sound.tick();
+    setSelectedPayment(id);
+  };
 
   return (
     <div className="flex h-screen flex-col bg-ink-50">
@@ -74,7 +82,7 @@ export default function ReviewScreen({
                   return (
                     <li key={line.lineId} className="flex gap-4 p-4">
                       <div className="flex h-16 w-16 flex-shrink-0 items-center justify-center overflow-hidden rounded-lg bg-ink-50">
-                        <img
+                        <SmartImage
                           src={line.image}
                           alt=""
                           className="h-full w-full object-contain p-1.5"
@@ -125,7 +133,8 @@ export default function ReviewScreen({
                     return (
                       <button
                         key={p.id}
-                        onClick={() => setSelectedPayment(p.id)}
+                        onClick={() => handleSelect(p.id)}
+                        aria-pressed={active}
                         className={`flex flex-col items-start gap-3 rounded-2xl border-2 p-4 text-left transition ${
                           active
                             ? 'border-accent bg-accent/5'
@@ -159,6 +168,19 @@ export default function ReviewScreen({
                     <dt>{t(lang, 'subtotal')}</dt>
                     <dd className="tnum">₱{totals.subtotal}</dd>
                   </div>
+                  {totals.discount > 0 && (
+                    <div className="flex justify-between text-emerald-700">
+                      <dt>
+                        {t(lang, 'discount')}
+                        {promo?.code && (
+                          <span className="ml-1 text-[10px] font-bold uppercase tracking-wider opacity-70">
+                            {promo.code}
+                          </span>
+                        )}
+                      </dt>
+                      <dd className="tnum">−₱{totals.discount}</dd>
+                    </div>
+                  )}
                   <div className="flex justify-between text-ink-600">
                     <dt>{t(lang, 'vat')}</dt>
                     <dd className="tnum">₱{totals.tax}</dd>

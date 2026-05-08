@@ -1,4 +1,6 @@
 import { t } from '../i18n.js';
+import { sound } from '../sound.js';
+import SmartImage from './SmartImage.jsx';
 
 export default function ComboCard({
   combo,
@@ -10,14 +12,22 @@ export default function ComboCard({
   const isSoldOut = combo.stock === 'soldout';
 
   const handleTap = () => {
-    if (isSoldOut) return;
+    if (isSoldOut) {
+      sound.warn();
+      return;
+    }
     onTap(combo);
   };
+
+  const ariaLabel = isSoldOut
+    ? `${combo.name} — ${combo.subtitle} — ${t(lang, 'soldOut')}`
+    : `${combo.name} — ${combo.subtitle} · ₱${combo.price}`;
 
   return (
     <button
       onClick={handleTap}
       disabled={isSoldOut}
+      aria-label={ariaLabel}
       className={`group relative flex flex-col overflow-hidden rounded-2xl bg-gradient-to-br from-ink-900 to-ink-800 p-5 text-left text-white shadow-card-hover ring-1 ring-white/10 transition duration-200 ${
         isSoldOut
           ? 'cursor-not-allowed opacity-50'
@@ -58,7 +68,7 @@ export default function ComboCard({
             key={i}
             className="flex h-16 w-16 items-center justify-center rounded-xl bg-white/95 ring-1 ring-white/10"
           >
-            <img
+            <SmartImage
               src={src}
               alt=""
               className={`h-full w-full object-contain p-1.5 ${isSoldOut ? 'grayscale' : ''}`}
